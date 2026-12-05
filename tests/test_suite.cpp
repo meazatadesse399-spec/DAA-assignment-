@@ -1,4 +1,4 @@
-﻿#include <iostream>
+#include <iostream>
 #include <sstream>
 #include <vector>
 #include <string>
@@ -194,9 +194,35 @@ void test12_EqualWeights() {
     recordTest(12, "Graph with equal edge weights", input, "Cost=15, Edges=3", actual, pass);
 }
 
+// 13. Step-by-step trace & DSU snapshot verification
+void test13_StepByStepTrace() {
+    std::string input = "6 9\n1 2 4\n1 3 4\n2 3 2\n3 4 3\n3 6 2\n3 5 4\n4 5 3\n6 5 3\n2 4 1\n";
+    std::stringstream ss(input);
+    GraphInput g;
+    InputHandler::readFromStream(ss, g);
+    std::vector<Edge> mst;
+    std::vector<Edge> sortedEdges;
+    std::vector<KruskalStep> trace;
+    long long cost = kruskalMSTWithTrace(g.vertices, g.edges, mst, sortedEdges, trace);
+
+    int acceptedCount = 0;
+    int rejectedCount = 0;
+    for (const auto& step : trace) {
+        if (step.accepted) acceptedCount++;
+        else rejectedCount++;
+    }
+
+    bool sortedOk = (sortedEdges.size() == 9) && (sortedEdges.front().weight == 1) && (sortedEdges.back().weight == 4);
+    bool snapshotOk = !trace.empty() && trace.back().parentsSnapshot.size() == 6 && trace.back().ranksSnapshot.size() == 6;
+    bool pass = (cost == 12) && (mst.size() == 5) && (acceptedCount == 5) && (rejectedCount >= 1) && sortedOk && snapshotOk;
+    std::string actual = "Cost=" + std::to_string(cost) + ", Steps=" + std::to_string(trace.size()) +
+                         " (Accepted=" + std::to_string(acceptedCount) + ", Rejected=" + std::to_string(rejectedCount) + ")";
+    recordTest(13, "Kruskal step-by-step trace & DSU snapshots", input, "Cost=12, Accepted=5, Rejected>=1", actual, pass);
+}
+
 int main() {
     std::cout << "===============================================================\n";
-    std::cout << "   RUNNING FORMAL 12-POINT VERIFICATION SUITE (STUDENT 5)      \n";
+    std::cout << "   RUNNING FORMAL 13-POINT VERIFICATION SUITE (STUDENT 5)      \n";
     std::cout << "===============================================================\n";
 
     test1_NormalConnected();
@@ -211,6 +237,7 @@ int main() {
     test10_NegativeEdgeWeights();
     test11_MultipleComponents();
     test12_EqualWeights();
+    test13_StepByStepTrace();
 
     std::cout << "===============================================================\n";
     int passCount = 0;

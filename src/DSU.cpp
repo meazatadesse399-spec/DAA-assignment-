@@ -33,3 +33,11 @@ bool DisjointSet::unite(int u, int v) {
     }
     return true;
 }
+
+const std::vector<int>& DisjointSet::getParents() const {
+    return parent;
+}
+
+const std::vector<int>& DisjointSet::getRanks() const {
+    return rank;
+}
