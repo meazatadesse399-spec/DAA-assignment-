@@ -22,6 +22,10 @@ public:
 
     // Unite two subsets by rank. Returns true if merged, false if already in same set
     bool unite(int u, int v);
+
+    // Read-only accessors for step-by-step trace visualization
+    const std::vector<int>& getParents() const;
+    const std::vector<int>& getRanks() const;
 };
 
 #endif // DSU_H

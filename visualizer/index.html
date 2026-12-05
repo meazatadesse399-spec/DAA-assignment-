@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kruskal's MST & DSU Interactive Visualizer — DAA Project</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      padding: 16px 24px 24px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      padding: 10px 14px;
+      background: var(--panel-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.4);
+      align-items: center;
+    }
+
+    button, select {
+      background: #273549;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover:not(:disabled), select:hover {
+      background: #33455e;
+      border-color: #475569;
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #0ea5e9;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #0369a1;
+    }
+
+    button.success {
+      background: #059669;
+      border-color: #10b981;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      height: 430px;
+      background: radial-gradient(circle at center, #162032 0%, #0f172a 100%);
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--panel-alt);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .line-sample {
+      width: 18px;
+      height: 3px;
+      display: inline-block;
+      border-radius: 2px;
+    }
+
+    .status-banner {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.9rem;
+      background: #131d30;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-banner strong { color: var(--accent); }
+    .status-accept { border-left: 4px solid var(--green); }
+    .status-reject { border-left: 4px solid var(--red); }
+    .status-done { border-left: 4px solid var(--accent); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metric-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .metric-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .scroll-table {
+      max-height: 195px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      padding: 6px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+    }
+
+    th {
+      background: var(--panel-alt);
+      color: var(--muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+
+    tr.active-row { background: rgba(245, 158, 11, 0.16); }
+    tr.accepted-row { background: rgba(16, 185, 129, 0.12); }
+    tr.rejected-row { background: rgba(239, 68, 68, 0.10); opacity: 0.85; }
+
+    .pill {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .pill-wait { background: #334155; color: #cbd5e1; }
+    .pill-check { background: rgba(245, 158, 11, 0.25); color: #fbbf24; }
+    .pill-mst { background: rgba(16, 185, 129, 0.25); color: #34d399; }
+    .pill-cycle { background: rgba(239, 68, 68, 0.25); color: #f87171; }
+
+    .editor-body {
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    input[type="number"], textarea {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 0.82rem;
+    }
+
+    textarea { height: 92px; resize: vertical; }
+
+    .error-msg {
+      color: #f87171;
+      font-size: 0.8rem;
+      padding: 0 14px 10px;
+      display: none;
+    }
+
+    .speed-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Network Design Using Greedy Algorithm — Kruskal's MST & DSU Visualizer</h1>
+      <p>Interactive execution model matching the C++17 modules (<code>Edge.h</code>, <code>DSU.cpp</code>, <code>Kruskal.cpp</code>, <code>InputHandler.cpp</code>)</p>
+    </div>
+    <span class="badge">Student 5 · Integration &amp; Visualization</span>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: Graph Visualization + Controls + Custom Input -->
+    <div class="right-stack">
+      <section class="card">
+        <div class="card-header">
+          <span>Interactive Communication Network Graph (Drag vertices to arrange)</span>
+          <select id="presetSelect" aria-label="Preset Graphs">
+            <option value="default">Sample 6-Vertex Network (Cost = 12)</option>
+            <option value="cycle">Triangle Cycle Prevention (Cost = 3)</option>
+            <option value="disconnected">Disconnected Network (Node 5 Isolated)</option>
+            <option value="equal">Equal-Weight Square (Cost = 15)</option>
+          </select>
+        </div>
+
+        <div class="toolbar">
+          <button id="btnPrev">Prev Step</button>
+          <button id="btnNext" class="primary">Next Step</button>
+          <button id="btnPlay" class="success">Auto Play</button>
+          <button id="btnReset">Reset</button>
+          <div class="speed-control">
+            <span>Speed:</span>
+            <input id="speedSlider" type="range" min="250" max="1800" step="150" value="900" />
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <svg id="graphSvg" viewBox="0 0 700 420"></svg>
+        </div>
+
+        <div id="statusBanner" class="status-banner">
+          <div id="statusText">Click <strong>Next Step</strong> or <strong>Auto Play</strong> to start Kruskal's greedy algorithm.</div>
+          <span id="stepCounter" class="badge">Step 0</span>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item"><span class="line-sample" style="background:#64748b;"></span> Unprocessed Edge</div>
+          <div class="legend-item"><span class="line-sample" style="background:#f59e0b;"></span> Checking <code>find(u) == find(v)</code></div>
+          <div class="legend-item"><span class="line-sample" style="background:#10b981;"></span> Accepted in MST (<code>unite</code>)</div>
+          <div class="legend-item"><span class="line-sample" style="background:#ef4444;"></span> Rejected (Cycle)</div>
+          <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span> Vertex Color = DSU Component</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <span>Custom Graph Input (1-based indexing, validated like <code>InputHandler.cpp</code>)</span>
+          <button id="btnLoadCustom" class="primary">Load Graph</button>
+        </div>
+        <div class="editor-body">
+          <div>
+            <label for="vertexCountInput">Vertices (V)</label>
+            <input id="vertexCountInput" type="number" min="1" max="15" value="6" />
+          </div>
+          <div>
+            <label for="edgesTextInput">Edges: one per line (<code>source destination weight</code>)</label>
+            <textarea id="edgesTextInput"></textarea>
+          </div>
+        </div>
+        <div id="inputError" class="error-msg"></div>
+      </section>
+    </div>
+
+    <!-- Right Column: Metrics, Sorted Edge Queue, Live DSU Table -->
+    <div class="right-stack">
+      <section class="card">
+        <div class="card-header"><span>Algorithm Execution Summary</span></div>
+        <div class="metrics">
+          <div class="metric-box">
+            <div class="metric-label">MST Edges</div>
+            <div id="metricEdges" class="metric-value">0 / 5</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Total Cost</div>
+            <div id="metricCost" class="metric-value">0</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Network Status</div>
+            <div id="metricStatus" class="metric-value" style="font-size:0.95rem;color:var(--accent);">Ready</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <span>Sorted Edge Queue (<code>std::sort</code> ascending)</span>
+          <span style="font-size:0.75rem;color:var(--muted);">O(E log E)</span>
+        </div>
+        <div class="scroll-table">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Edge (u -- v)</th>
+                <th>Weight</th>
+                <th>Decision</th>
+              </tr>
+            </thead>
+            <tbody id="edgeQueueBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <span>Live Disjoint Set Union (DSU) State</span>
+          <span style="font-size:0.75rem;color:var(--muted);">Path Compression + Rank</span>
+        </div>
+        <div class="scroll-table" style="max-height: 240px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Vertex</th>
+                <th>parent[v]</th>
+                <th>rank[v]</th>
+                <th>Component Root</th>
+              </tr>
+            </thead>
+            <tbody id="dsuTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const PRESETS = {
+      default: {
+        V: 6,
+        edgesText: "1 2 4\n1 3 4\n2 3 2\n3 4 3\n3 6 2\n3 5 4\n4 5 3\n6 5 3\n2 4 1"
+      },
+      cycle: {
+        V: 3,
+        edgesText: "1 2 1\n2 3 2\n1 3 3"
+      },
+      disconnected: {
+        V: 5,
+        edgesText: "1 2 2\n2 3 3\n3 4 4"
+      },
+      equal: {
+        V: 4,
+        edgesText: "1 2 5\n2 3 5\n3 4 5\n4 1 5"
+      }
+    };
+
+    const PALETTE = [
+      "#38bdf8", "#34d399", "#f472b6", "#a78bfa",
+      "#fbbf24", "#fb7185", "#2dd4bf", "#60a5fa",
+      "#f97316", "#c084fc", "#4ade80", "#e879f9"
+    ];
+
+    let graphV = 6;
+    let rawEdges = [];
+    let nodePositions = [];
+    let snapshots = [];
+    let currentIndex = 0;
+    let playTimer = null;
+    let dragIndex = -1;
+
+    const svg = document.getElementById("graphSvg");
+    const presetSelect = document.getElementById("presetSelect");
+    const vertexCountInput = document.getElementById("vertexCountInput");
+    const edgesTextInput = document.getElementById("edgesTextInput");
+    const inputError = document.getElementById("inputError");
+    const edgeQueueBody = document.getElementById("edgeQueueBody");
+    const dsuTableBody = document.getElementById("dsuTableBody");
+    const statusBanner = document.getElementById("statusBanner");
+    const statusText = document.getElementById("statusText");
+    const stepCounter = document.getElementById("stepCounter");
+    const metricEdges = document.getElementById("metricEdges");
+    const metricCost = document.getElementById("metricCost");
+    const metricStatus = document.getElementById("metricStatus");
+
+    function computeCirclePositions(V) {
+      const cx = 350, cy = 210;
+      const r = V <= 2 ? 105 : Math.min(155, 70 + V * 14);
+      const pos = [];
+      for (let i = 0; i < V; i++) {
+        const angle = (2 * Math.PI * i) / V - Math.PI / 2;
+        pos.push({
+          x: Math.round(cx + r * Math.cos(angle)),
+          y: Math.round(cy + r * Math.sin(angle))
+        });
+      }
+      return pos;
+    }
+
+    function buildKruskalTimeline(V, edges) {
+      // Exact mirror of Kruskal.cpp + DSU.cpp
+      const sorted = edges
+        .map((e, idx) => ({ ...e, origIdx: idx }))
+        .sort((a, b) => a.w - b.w);
+
+      const parent = Array.from({ length: V }, (_, i) => i);
+      const rank = Array(V).fill(0);
+      const edgeStates = sorted.map(() => "wait"); // wait | check | mst | cycle
+
+      function find(x) {
+        if (parent[x] !== x) parent[x] = find(parent[x]);
+        return parent[x];
+      }
+
+      function computeRoots() {
+        return Array.from({ length: V }, (_, i) => {
+          let cur = i;
+          while (parent[cur] !== cur) cur = parent[cur];
+          return cur;
+        });
+      }
+
+      const timeline = [];
+      let totalCost = 0;
+      let mstCount = 0;
+
+      // Initial state (Step 0)
+      timeline.push({
+        step: 0,
+        activeEdgeIdx: -1,
+        edgeStates: [...edgeStates],
+        parent: [...parent],
+        rank: [...rank],
+        roots: computeRoots(),
+        totalCost: 0,
+        mstCount: 0,
+        statusClass: "",
+        networkStatus: "Ready",
+        message: "Edges sorted by ascending weight. Each vertex starts in its own singleton set."
+      });
+
+      for (let idx = 0; idx < sorted.length; idx++) {
+        if (mstCount === V - 1) break;
+
+        const e = sorted[idx];
+        const checkingStates = [...edgeStates];
+        checkingStates[idx] = "check";
+
+        const rU = find(e.u);
+        const rV = find(e.v);
+
+        // Snapshot while inspecting candidate edge
+        timeline.push({
+          step: timeline.length,
+          activeEdgeIdx: idx,
+          edgeStates: checkingStates,
+          parent: [...parent],
+          rank: [...rank],
+          roots: computeRoots(),
+          totalCost,
+          mstCount,
+          statusClass: "",
+          networkStatus: "Checking...",
+          message: `Inspect edge (${e.u + 1} -- ${e.v + 1}, cost ${e.w}): find(${e.u + 1}) = ${rU + 1}, find(${e.v + 1}) = ${rV + 1}.`
+        });
+
+        if (rU !== rV) {
+          // Union by rank
+          let rootA = rU, rootB = rV;
+          if (rank[rootA] < rank[rootB]) [rootA, rootB] = [rootB, rootA];
+          parent[rootB] = rootA;
+          if (rank[rootA] === rank[rootB]) rank[rootA]++;
+
+          edgeStates[idx] = "mst";
+          mstCount++;
+          totalCost += e.w;
+
+          timeline.push({
+            step: timeline.length,
+            activeEdgeIdx: idx,
+            edgeStates: [...edgeStates],
+            parent: [...parent],
+            rank: [...rank],
+            roots: computeRoots(),
+            totalCost,
+            mstCount,
+            statusClass: "status-accept",
+            networkStatus: mstCount === V - 1 ? "MST Complete" : "Building MST",
+            message: `ACCEPTED (${e.u + 1} -- ${e.v + 1}, cost ${e.w}): Different roots (${rU + 1} != ${rV + 1}). Merged sets via unite().`
+          });
+        } else {
+          edgeStates[idx] = "cycle";
+          timeline.push({
+            step: timeline.length,
+            activeEdgeIdx: idx,
+            edgeStates: [...edgeStates],
+            parent: [...parent],
+            rank: [...rank],
+            roots: computeRoots(),
+            totalCost,
+            mstCount,
+            statusClass: "status-reject",
+            networkStatus: "Cycle Skipped",
+            message: `REJECTED (${e.u + 1} -- ${e.v + 1}, cost ${e.w}): Same root (${rU + 1} == ${rV + 1}) -> would form a cycle!`
+          });
+        }
+      }
+
+      // Final summary snapshot
+      const connected = (V <= 1) || (mstCount === V - 1);
+      timeline.push({
+        step: timeline.length,
+        activeEdgeIdx: -1,
+        edgeStates: [...edgeStates],
+        parent: [...parent],
+        rank: [...rank],
+        roots: computeRoots(),
+        totalCost: connected ? totalCost : -1,
+        mstCount,
+        statusClass: connected ? "status-done" : "status-reject",
+        networkStatus: connected ? "Connected MST" : "Disconnected (-1)",
+        message: connected
+          ? `Finished! Selected ${mstCount} edges (V - 1) with total minimum network cost = ${totalCost}.`
+          : `Stopped! Only ${mstCount} of ${V - 1} required edges found -> Graph is DISCONNECTED (kruskalMST returns -1).`
+      });
+
+      return { sorted, timeline };
+    }
+
+    let sortedEdges = [];
+
+    function parseAndLoad(V, text) {
+      inputError.style.display = "none";
+      if (!Number.isInteger(V) || V < 1 || V > 15) {
+        inputError.textContent = "Error: Vertices must be between 1 and 15 for visual display.";
+        inputError.style.display = "block";
+        return;
+      }
+
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      for (let i = 0; i < lines.length; i++) {
+        const parts = lines[i].split(/\s+/);
+        if (parts.length !== 3 || parts.some(p => isNaN(Number(p)))) {
+          inputError.textContent = `Error on line ${i + 1}: expected "source destination weight".`;
+          inputError.style.display = "block";
+          return;
+        }
+        const u = parseInt(parts[0], 10);
+        const v = parseInt(parts[1], 10);
+        const w = parseInt(parts[2], 10);
+        if (u < 1 || u > V || v < 1 || v > V) {
+          inputError.textContent = `Error on line ${i + 1}: vertex index out of bounds [1, ${V}].`;
+          inputError.style.display = "block";
+          return;
+        }
+        if (w < 0) {
+          inputError.textContent = `Error on line ${i + 1}: negative weight (${w}) is not allowed.`;
+          inputError.style.display = "block";
+          return;
+        }
+        parsed.push({ u: u - 1, v: v - 1, w });
+      }
+
+      stopAutoPlay();
+      graphV = V;
+      rawEdges = parsed;
+      nodePositions = computeCirclePositions(V);
+      const res = buildKruskalTimeline(V, parsed);
+      sortedEdges = res.sorted;
+      snapshots = res.timeline;
+      currentIndex = 0;
+      render();
+    }
+
+    function render() {
+      const snap = snapshots[currentIndex];
+      if (!snap) return;
+
+      // Render SVG
+      svg.innerHTML = "";
+
+      // Group parallel edges slightly if needed
+      const pairCounts = {};
+      sortedEdges.forEach((e, idx) => {
+        const a = Math.min(e.u, e.v), b = Math.max(e.u, e.v);
+        const key = `${a}-${b}`;
+        pairCounts[key] = (pairCounts[key] || 0) + 1;
+
+        const p1 = nodePositions[e.u];
+        const p2 = nodePositions[e.v];
+        const state = snap.edgeStates[idx];
+
+        let stroke = "#475569";
+        let width = 2.4;
+        let dash = "";
+        let opacity = 0.72;
+
+        if (state === "check") {
+          stroke = "#f59e0b";
+          width = 4.5;
+          opacity = 1;
+        } else if (state === "mst") {
+          stroke = "#10b981";
+          width = 4.2;
+          opacity = 1;
+        } else if (state === "cycle") {
+          stroke = "#ef4444";
+          width = 2.5;
+          dash = "6,5";
+          opacity = 0.65;
+        }
+
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", p1.x);
+        line.setAttribute("y1", p1.y);
+        line.setAttribute("x2", p2.x);
+        line.setAttribute("y2", p2.y);
+        line.setAttribute("stroke", stroke);
+        line.setAttribute("stroke-width", width);
+        line.setAttribute("stroke-opacity", opacity);
+        if (dash) line.setAttribute("stroke-dasharray", dash);
+        svg.appendChild(line);
+
+        // Edge weight label
+        const mx = (p1.x + p2.x) / 2;
+        const my = (p1.y + p2.y) / 2;
+        const badgeBg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        badgeBg.setAttribute("x", mx - 12);
+        badgeBg.setAttribute("y", my - 11);
+        badgeBg.setAttribute("width", 24);
+        badgeBg.setAttribute("height", 20);
+        badgeBg.setAttribute("rx", 5);
+        badgeBg.setAttribute("fill", "#0f172a");
+        badgeBg.setAttribute("stroke", stroke);
+        badgeBg.setAttribute("stroke-width", state === "wait" ? 1 : 1.5);
+        svg.appendChild(badgeBg);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", mx);
+        label.setAttribute("y", my + 3);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("fill", state === "wait" ? "#cbd5e1" : stroke);
+        label.setAttribute("font-size", "12");
+        label.setAttribute("font-weight", "700");
+        label.textContent = e.w;
+        svg.appendChild(label);
+      });
+
+      // Render Vertices
+      for (let v = 0; v < graphV; v++) {
+        const p = nodePositions[v];
+        const root = snap.roots[v];
+        const color = PALETTE[root % PALETTE.length];
+
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.style.cursor = "grab";
+        g.addEventListener("mousedown", () => { dragIndex = v; });
+
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", p.x);
+        circle.setAttribute("cy", p.y);
+        circle.setAttribute("r", 20);
+        circle.setAttribute("fill", "#1e293b");
+        circle.setAttribute("stroke", color);
+        circle.setAttribute("stroke-width", 3.5);
+        g.appendChild(circle);
+
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", p.x);
+        text.setAttribute("y", p.y + 5);
+        text.setAttribute("text-anchor", "middle");
+        text.setAttribute("fill", "#f8fafc");
+        text.setAttribute("font-size", "14");
+        text.setAttribute("font-weight", "700");
+        text.textContent = v + 1;
+        g.appendChild(text);
+
+        svg.appendChild(g);
+      }
+
+      // Status & Metrics
+      statusBanner.className = "status-banner " + snap.statusClass;
+      statusText.innerHTML = snap.message;
+      stepCounter.textContent = `Step ${currentIndex} / ${snapshots.length - 1}`;
+      metricEdges.textContent = `${snap.mstCount} / ${Math.max(0, graphV - 1)}`;
+      metricCost.textContent = snap.totalCost === -1 ? "N/A (-1)" : snap.totalCost;
+      metricStatus.textContent = snap.networkStatus;
+      metricStatus.style.color =
+        snap.statusClass === "status-reject" ? "var(--red)" :
+        snap.statusClass === "status-accept" ? "var(--green)" : "var(--accent)";
+
+      // Sorted Edge Queue Table
+      edgeQueueBody.innerHTML = sortedEdges.map((e, idx) => {
+        const st = snap.edgeStates[idx];
+        const rowClass =
+          st === "check" ? "active-row" :
+          st === "mst" ? "accepted-row" :
+          st === "cycle" ? "rejected-row" : "";
+        const pill =
+          st === "check" ? `<span class="pill pill-check">CHECKING</span>` :
+          st === "mst" ? `<span class="pill pill-mst">MST</span>` :
+          st === "cycle" ? `<span class="pill pill-cycle">CYCLE</span>` :
+          `<span class="pill pill-wait">WAIT</span>`;
+        return `<tr class="${rowClass}">
+          <td>${idx + 1}</td>
+          <td>${e.u + 1} -- ${e.v + 1}</td>
+          <td>${e.w}</td>
+          <td>${pill}</td>
+        </tr>`;
+      }).join("");
+
+      // Live DSU Table
+      dsuTableBody.innerHTML = Array.from({ length: graphV }, (_, i) => {
+        const color = PALETTE[snap.roots[i] % PALETTE.length];
+        return `<tr>
+          <td><span class="dot" style="background:${color};margin-right:6px;"></span><strong>${i + 1}</strong></td>
+          <td>${snap.parent[i] + 1}</td>
+          <td>${snap.rank[i]}</td>
+          <td>${snap.roots[i] + 1}</td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("btnPrev").disabled = currentIndex === 0;
+      document.getElementById("btnNext").disabled = currentIndex === snapshots.length - 1;
+    }
+
+    function stopAutoPlay() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        document.getElementById("btnPlay").textContent = "Auto Play";
+      }
+    }
+
+    document.getElementById("btnNext").addEventListener("click", () => {
+      stopAutoPlay();
+      if (currentIndex < snapshots.length - 1) {
+        currentIndex++;
+        render();
+      }
+    });
+
+    document.getElementById("btnPrev").addEventListener("click", () => {
+      stopAutoPlay();
+      if (currentIndex > 0) {
+        currentIndex--;
+        render();
+      }
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      stopAutoPlay();
+      currentIndex = 0;
+      render();
+    });
+
+    document.getElementById("btnPlay").addEventListener("click", () => {
+      if (playTimer) {
+        stopAutoPlay();
+        return;
+      }
+      if (currentIndex === snapshots.length - 1) {
+        currentIndex = 0;
+        render();
+      }
+      document.getElementById("btnPlay").textContent = "Pause";
+      const delay = parseInt(document.getElementById("speedSlider").value, 10);
+      playTimer = setInterval(() => {
+        if (currentIndex < snapshots.length - 1) {
+          currentIndex++;
+          render();
+        } else {
+          stopAutoPlay();
+        }
+      }, delay);
+    });
+
+    presetSelect.addEventListener("change", () => {
+      const p = PRESETS[presetSelect.value];
+      vertexCountInput.value = p.V;
+      edgesTextInput.value = p.edgesText;
+      parseAndLoad(p.V, p.edgesText);
+    });
+
+    document.getElementById("btnLoadCustom").addEventListener("click", () => {
+      parseAndLoad(parseInt(vertexCountInput.value, 10), edgesTextInput.value);
+    });
+
+    svg.addEventListener("mousemove", (evt) => {
+      if (dragIndex === -1) return;
+      const rect = svg.getBoundingClientRect();
+      const x = ((evt.clientX - rect.left) / rect.width) * 700;
+      const y = ((evt.clientY - rect.top) / rect.height) * 420;
+      nodePositions[dragIndex] = {
+        x: Math.max(26, Math.min(674, Math.round(x))),
+        y: Math.max(26, Math.min(394, Math.round(y)))
+      };
+      render();
+    });
+
+    window.addEventListener("mouseup", () => { dragIndex = -1; });
+
+    // Initialize with default preset
+    edgesTextInput.value = PRESETS.default.edgesText;
+    parseAndLoad(PRESETS.default.V, PRESETS.default.edgesText);
+  </script>
+</body>
+</html>
